@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Coral Coast Grand Prix — Top-Down Racer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #06283d; overflow: hidden;
+    font-family: 'Segoe UI', system-ui, sans-serif; }
+  #wrap { position: relative; width: 1280px; height: 720px; margin: 0 auto; }
+  canvas#game { display: block; width: 1280px; height: 720px; }
+  #hud { position: absolute; inset: 0; pointer-events: none; color: #fff; }
+  .panel { background: rgba(6, 32, 48, 0.78); border: 2px solid rgba(255,255,255,0.35);
+    border-radius: 10px; padding: 8px 14px; }
+  #hud-lap { position: absolute; top: 14px; left: 14px; font-size: 26px; font-weight: 800; letter-spacing: 1px; }
+  #hud-pos { position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    font-size: 34px; font-weight: 900; color: #ffd23d; text-shadow: 0 2px 0 #000; }
+  #hud-right { position: absolute; top: 14px; right: 14px; text-align: right; }
+  #hud-speed { font-size: 40px; font-weight: 900; line-height: 1; }
+  #hud-speed small { font-size: 15px; font-weight: 700; color: #bfe8ff; }
+  #hud-time, #hud-best { font-size: 15px; font-weight: 700; color: #dff3ff; margin-top: 2px; }
+  #minimap { position: absolute; right: 14px; bottom: 14px; border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 8px; background: rgba(6,32,48,0.6); }
+  #hud-hint { position: absolute; left: 14px; bottom: 14px; font-size: 13px; font-weight: 600;
+    color: #dff3ff; padding: 6px 10px; }
+  #hud-msg { position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 72px; font-weight: 900; color: #ffd23d; text-shadow: 0 4px 0 #b81f12, 0 6px 18px rgba(0,0,0,0.6);
+    opacity: 0; transition: opacity .15s; }
+  #hud-msg.show { opacity: 1; }
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; color: #fff; text-align: center;
+    background: linear-gradient(rgba(4,26,40,0.25), rgba(4,26,40,0.72)); }
+  .screen h1 { font-size: 58px; font-weight: 900; letter-spacing: 2px; color: #ffd23d;
+    text-shadow: 0 3px 0 #b81f12, 0 6px 20px rgba(0,0,0,0.7); }
+  .screen h2 { font-size: 22px; font-weight: 700; color: #bfe8ff; margin: 6px 0 18px; }
+  .screen p { font-size: 16px; line-height: 1.55; max-width: 640px; color: #eaf7ff; }
+  .screen button { pointer-events: auto; cursor: pointer; margin-top: 22px; font-size: 24px; font-weight: 800;
+    padding: 14px 44px; border-radius: 999px; border: 3px solid #fff; background: #ff4d3d; color: #fff;
+    box-shadow: 0 6px 0 #b81f12; }
+  .screen button:hover { background: #ff6a5a; }
+  .screen button:active { transform: translateY(4px); box-shadow: 0 2px 0 #b81f12; }
+  .hidden { display: none !important; }
+  #results-table { margin-top: 10px; font-size: 19px; line-height: 1.9; background: rgba(6,32,48,0.8);
+    border: 2px solid rgba(255,255,255,0.35); border-radius: 10px; padding: 10px 30px; text-align: left; }
+  #results-table b { color: #ffd23d; }
+  .keys { font-size: 14px; color: #bfe8ff; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720"></canvas>
+  <div id="hud">
+    <div id="hud-lap" class="panel">LAP 1/3</div>
+    <div id="hud-pos">P1/4</div>
+    <div id="hud-right" class="panel"><div id="hud-speed">0 <small>km/h</small></div>
+      <div id="hud-time">00:00.000</div><div id="hud-best">BEST --:--.---</div></div>
+    <canvas id="minimap" width="220" height="124"></canvas>
+    <div id="hud-hint" class="panel">Arrows / WASD drive &nbsp;·&nbsp; SPACE drift &nbsp;·&nbsp; P pause &nbsp;·&nbsp; R restart &nbsp;·&nbsp; M mute</div>
+    <div id="hud-msg"></div>
+  </div>
+  <div id="title-screen" class="screen">
+    <h1>CORAL COAST<br>GRAND PRIX</h1>
+    <h2>3 laps · 4 cars · one island circuit — hairpin, S-curves &amp; boost pads</h2>
+    <p>Race the coastal circuit against Marina, Kai and Sable. Brake early for the
+    hairpin, drift the S-curves with SPACE, and hit the cyan boost pads.
+    First across the line after 3 laps wins.</p>
+    <button id="start-btn">START RACE</button>
+    <div class="keys">↑↓←→ / WASD to drive &nbsp;·&nbsp; SPACE drift &nbsp;·&nbsp; P pause &nbsp;·&nbsp; R restart &nbsp;·&nbsp; M mute</div>
+  </div>
+  <div id="results-screen" class="screen hidden">
+    <h1 id="results-title">RACE OVER</h1>
+    <h2 id="results-sub"></h2>
+    <div id="results-table"></div>
+    <button id="again-btn">RACE AGAIN</button>
+    <div class="keys">Press R or Enter to race again</div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
